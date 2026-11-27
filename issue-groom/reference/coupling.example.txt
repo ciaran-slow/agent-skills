@@ -1,0 +1,53 @@
+# Coupling points — files a fence cannot see coming.
+#
+# SEED ONLY — /issue-groom installs this as .swarm/coupling.txt in a repo
+# that lacks one. From that moment the repo's copy is canonical: grow it
+# there, with a reason on every line. fence-lint.sh parses exactly this shape.
+#
+# FORMAT, one entry per line:
+#
+#     <path>  # why it couples
+#
+# The path is everything before the first `#`, trimmed; the rest of the line
+# is the reason, printed verbatim in the lint's warning. A line starting with
+# `#` in column 1 is a comment; blank lines are skipped. An entry with no
+# reason is worse than no entry.
+#
+# What belongs here: a file that a change ELSEWHERE forces an edit to. Not a
+# file that is merely popular. The test is whether a lane could do everything
+# right inside its own fence and still redden this file.
+#
+# Track this file in git even though .swarm/ is otherwise per-machine:
+#
+#     .swarm/*
+#     !.swarm/coupling.txt
+#
+# (written as `.swarm/*`, not `.swarm/`, because git cannot re-include a file
+# whose parent DIRECTORY is excluded — with `.swarm/` the negation is
+# silently inert.)
+
+# THE ONE EVERY REPO HAS — uncomment the line for your ecosystem:
+# package-lock.json   # any dependency change rewrites it, so two lanes adding a dependency in the same wave conflict at landing even though neither went near the other's files
+# pnpm-lock.yaml      # same
+# yarn.lock           # same
+# poetry.lock         # same
+# uv.lock             # same
+# Cargo.lock          # same
+# go.sum              # same
+# Gemfile.lock        # same
+# mix.lock            # same
+# composer.lock       # same
+
+# Typical entries to look for in YOUR repo, in any language (delete these
+# comments once real entries exist):
+#   - a test asserting an exact count over the whole tree (adding OR removing
+#     an instance fails it, from any fence)
+#   - the file that registers, wires or mocks ALL panels / routes / commands /
+#     plugins / migrations (a new one forces an edit here from any fence)
+#   - a storage, settings or registry module every preference goes through
+#     (a single-storage-module rule)
+#   - a generated file checked into the repo — an OpenAPI schema, a lockfile
+#     for a second toolchain, a snapshot of the whole CLI's --help output
+#   - the CI workflow, when adding a package or a job means editing the matrix
+#   - a single `__init__.py` / `mod.rs` / `index.ts` / `lib.ex` that must
+#     re-export every new module
